@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consent Flow Prototype — YouTube DPDP Compliance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#16213E;
+    --navy-deep:#0F172E;
+    --slate:#3E5C76;
+    --ice:#EEF2F7;
+    --amber:#F2A541;
+    --coral:#E4572E;
+    --white:#FFFFFF;
+    --text:#1B263B;
+    --muted:#6B7A99;
+    --ring:#E2E8F0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(62,92,118,0.12), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(242,165,65,0.10), transparent 40%),
+      var(--ice);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+    color:var(--text);
+  }
+ 
+  .stage{
+    display:flex;
+    gap:40px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:1000px;
+  }
+ 
+  .sidebar{
+    width:230px;
+    padding-top:18px;
+  }
+  .sidebar .eyebrow{
+    font-size:11px;
+    letter-spacing:1.5px;
+    font-weight:700;
+    color:var(--slate);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .sidebar h1{
+    font-family:'Fraunces',serif;
+    font-size:26px;
+    font-weight:600;
+    line-height:1.15;
+    color:var(--navy);
+    margin:0 0 18px 0;
+  }
+  .sidebar p.desc{
+    font-size:13px;
+    color:var(--muted);
+    line-height:1.55;
+    margin-bottom:26px;
+  }
+ 
+  /* Signature element: shield progress badge */
+  .badge-wrap{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:26px;
+  }
+  .badge{
+    position:relative;
+    width:58px;height:58px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:conic-gradient(var(--amber) calc(var(--pct,0)*1%), var(--ring) 0);
+    transition:background 0.6s ease;
+  }
+  .badge::after{
+    content:'';
+    position:absolute;
+    width:46px;height:46px;
+    border-radius:50%;
+    background:var(--navy);
+  }
+  .badge svg{position:relative;z-index:2;width:22px;height:22px;}
+  .badge-label .num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--slate);
+  }
+  .badge-label .stat{
+    font-size:13px;
+    font-weight:600;
+    color:var(--navy);
+  }
+ 
+  .steps{list-style:none;margin:0;padding:0;}
+  .steps li{
+    display:flex;align-items:flex-start;gap:10px;
+    font-size:12.5px;color:var(--muted);
+    padding:8px 0;
+    border-left:2px solid var(--ring);
+    padding-left:14px;
+    margin-left:5px;
+    position:relative;
+  }
+  .steps li::before{
+    content:'';
+    position:absolute;left:-6px;top:12px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--ring);
+    border:2px solid var(--ice);
+  }
+  .steps li.done{color:var(--navy);font-weight:600;}
+  .steps li.done::before{background:var(--amber);}
+  .steps li.active{color:var(--navy);font-weight:700;}
+  .steps li.active::before{background:var(--navy);box-shadow:0 0 0 3px rgba(22,33,62,0.15);}
+ 
+  /* Phone frame */
+  .phone{
+    width:340px;
+    height:680px;
+    background:var(--navy-deep);
+    border-radius:38px;
+    padding:12px;
+    box-shadow:0 30px 60px -20px rgba(15,23,46,0.45), 0 0 0 1px rgba(15,23,46,0.06);
+    position:relative;
+  }
+  .phone .notch{
+    position:absolute;top:12px;left:50%;transform:translateX(-50%);
+    width:120px;height:22px;background:var(--navy-deep);
+    border-bottom-left-radius:14px;border-bottom-right-radius:14px;
+    z-index:20;
+  }
+  .screen{
+    width:100%;height:100%;
+    background:var(--white);
+    border-radius:28px;
+    overflow:hidden;
+    position:relative;
+  }
+  .status-bar{
+    height:34px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;font-size:11px;color:var(--text);font-weight:600;
+    font-family:'IBM Plex Mono',monospace;
+  }
+ 
+  .view{
+    position:absolute;inset:34px 0 0 0;
+    padding:20px 22px 22px 22px;
+    display:none;
+    flex-direction:column;
+    animation:enter 0.35s ease;
+    overflow-y:auto;
+  }
+  .view.show{display:flex;}
+  @keyframes enter{
+    from{opacity:0; transform:translateX(16px);}
+    to{opacity:1; transform:translateX(0);}
+  }
+ 
+  .view .eyebrow-sm{
+    font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:var(--slate);
+    text-transform:uppercase;margin-bottom:6px;
+  }
+  .view h2{
+    font-family:'Fraunces',serif;
+    font-size:22px;font-weight:600;color:var(--navy);
+    margin:0 0 8px 0; line-height:1.2;
+  }
+  .view p.sub{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 20px 0;}
+ 
+  label{font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px;display:block;}
+  .field{margin-bottom:16px;}
+  input[type=text], input[type=tel]{
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1.5px solid var(--ring);
+    font-size:14px;
+    font-family:'Inter',sans-serif;
+    background:#FAFBFC;
+    color:var(--text);
+  }
+  input:focus{outline:none;border-color:var(--slate);}
+ 
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:100%;
+    padding:13px 18px;
+    border-radius:12px;
+    border:none;
+    font-size:14px;font-weight:700;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--navy); color:var(--white);}
+  .btn-primary:hover{box-shadow:0 8px 18px -6px rgba(22,33,62,0.5);}
+  .btn-ghost{background:transparent;color:var(--slate);font-weight:600;margin-top:10px;}
+  .btn-amber{background:var(--amber);color:var(--navy-deep);}
+ 
+  .spacer{flex:1;}
+ 
+  .card{
+    background:var(--ice);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .card.tight{padding:12px 14px;}
+  .card .row{display:flex;justify-content:space-between;align-items:center;}
+  .card .row + .row{margin-top:10px;}
+  .toggle{
+    width:40px;height:23px;border-radius:20px;
+    background:var(--ring);position:relative;flex-shrink:0;
+  }
+  .toggle::after{
+    content:'';position:absolute;top:2px;left:2px;
+    width:19px;height:19px;border-radius:50%;background:var(--white);
+    box-shadow:0 1px 3px rgba(0,0,0,0.2);
+    transition:left 0.2s ease;
+  }
+  .toggle.locked-off{background:var(--ring);}
+  .toggle.locked-off::after{left:2px;}
+  .toggle.on{background:var(--amber);}
+  .toggle.on::after{left:19px;}
+ 
+  .tag-off{
+    font-size:10px;font-weight:700;color:var(--coral);
+    background:rgba(228,87,46,0.12);
+    padding:3px 8px;border-radius:20px;
+  }
+  .tag-on{
+    font-size:10px;font-weight:700;color:#1E7A4C;
+    background:rgba(30,122,76,0.12);
+    padding:3px 8px;border-radius:20px;
+  }
+ 
+  .avatar{
+    width:40px;height:40px;border-radius:50%;
+    background:var(--slate);color:var(--white);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;font-family:'Fraunces',serif;
+    flex-shrink:0;
+  }
+ 
+  .notif-card{
+    background:var(--navy);
+    border-radius:16px;
+    padding:16px;
+    color:var(--white);
+    margin-bottom:18px;
+  }
+  .notif-card .top{display:flex;gap:10px;align-items:flex-start;}
+  .notif-card .top .txt{flex:1;}
+  .notif-card .app{font-size:10.5px;color:var(--amber);font-weight:700;letter-spacing:0.5px;margin-bottom:3px;}
+  .notif-card .msg{font-size:13px;line-height:1.4;}
+ 
+  .otp-row{display:flex;gap:10px;margin-bottom:22px;}
+  .otp-box{
+    flex:1;aspect-ratio:1;
+    border-radius:10px;border:1.5px solid var(--ring);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:700;font-family:'IBM Plex Mono',monospace;
+    background:#FAFBFC;color:var(--navy);
+  }
+  .otp-box.filled{border-color:var(--slate);background:var(--ice);}
+ 
+  .check-hero{
+    width:64px;height:64px;border-radius:50%;
+    background:var(--amber);
+    display:flex;align-items:center;justify-content:center;
+    margin:6px auto 18px auto;
+  }
+ 
+  .center-text{text-align:center;}
+ 
+  .thumb{
+    aspect-ratio:16/9;border-radius:10px;
+    background:linear-gradient(135deg, var(--slate), var(--navy));
+    margin-bottom:8px;
+  }
+  .video-title{font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:2px;}
+  .video-meta{font-size:10.5px;color:var(--muted);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+ 
+  .footer-note{
+    font-size:10.5px;color:var(--muted);text-align:center;margin-top:10px;
+  }
+ 
+  @media (max-width:760px){
+    .stage{flex-direction:column;align-items:center;}
+    .sidebar{width:100%;max-width:340px;padding-top:0;}
+  }
+</style>
+</head>
+<body>
+ 
+<div class="stage">
+ 
+  <div class="sidebar">
+    <div class="eyebrow">Clickable prototype</div>
+    <h1>Verified consent,<br>one flow at a time</h1>
+    <p class="desc">A happy-path walkthrough of how YouTube could verify a young viewer's age and get verifiable parental consent under India's DPDP Act — without adding friction for everyone else.</p>
+ 
+    <div class="badge-wrap">
+      <div class="badge" id="badge" style="--pct:14">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L4 5V11C4 16.5 7.4 21.2 12 22C16.6 21.2 20 16.5 20 11V5L12 2Z" stroke="#F2A541" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="badge-label">
+        <div class="stat">Consent progress</div>
+        <div class="num" id="badge-text">Step 1 of 7</div>
+      </div>
+    </div>
+ 
+    <ul class="steps" id="steplist">
+      <li data-step="1">Create account</li>
+      <li data-step="2">Age flagged</li>
+      <li data-step="3">Parent notified</li>
+      <li data-step="4">Parent reviews data use</li>
+      <li data-step="5">Parent verifies (OTP)</li>
+      <li data-step="6">Consent confirmed</li>
+      <li data-step="7">Back to a protected account</li>
+    </ul>
+  </div>
+ 
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="status-bar"><span>9:41</span><span>●●●●</span></div>
+ 
+      <!-- STEP 1: Sign up -->
+      <div class="view show" data-view="1">
+        <div class="eyebrow-sm">Create account</div>
+        <h2>Let's get you set up</h2>
+        <p class="sub">Just the basics for now — we'll ask for more only if we need to.</p>
+        <div class="field">
+          <label>Name</label>
+          <input type="text" value="Rohan Mehta" readonly>
+        </div>
+        <div class="field">
+          <label>Date of birth</label>
+          <input type="text" value="14 / 03 / 2013" readonly>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(2)">Continue</button>
+      </div>
+ 
+      <!-- STEP 2: Age flagged -->
+      <div class="view" data-view="2">
+        <div class="eyebrow-sm">One more thing</div>
+        <h2>You'll need a parent's OK</h2>
+        <p class="sub">Since you're under 18, Indian law (the DPDP Act) says a parent or guardian needs to confirm a few things before your account is fully active.</p>
+        <div class="card">
+          <div class="row"><span style="font-size:13px;font-weight:600;">What happens next</span></div>
+          <div class="row"><span style="font-size:12.5px;color:var(--muted);">We'll send your parent a quick request to review and confirm.</span></div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(3)">Notify my parent</button>
+      </div>
+ 
+      <!-- STEP 3: Parent notified (simulated parent phone) -->
+      <div class="view" data-view="3">
+        <div class="eyebrow-sm">Anjali's phone</div>
+        <h2>A request for your review</h2>
+        <p class="sub">Handing the phone to a parent's view of this flow.</p>
+        <div class="notif-card">
+          <div class="top">
+            <div class="avatar">▶</div>
+            <div class="txt">
+              <div class="app">YOUTUBE · NOW</div>
+              <div class="msg">Rohan wants to use YouTube. As his parent, please review and confirm what data can be collected.</div>
+            </div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(4)">Review & verify</button>
+      </div>
+ 
+      <!-- STEP 4: Parent reviews data use -->
+      <div class="view" data-view="4">
+        <div class="eyebrow-sm">Parent review</div>
+        <h2>Here's what we'd like to use</h2>
+        <p class="sub">You're in control — some things are off by default and can't be turned on for a child's account.</p>
+ 
+        <div class="card tight">
+          <div class="row">
+            <span style="font-size:13px;font-weight:600;">Basic account &amp; watch history</span>
+            <span class="tag-on">Required</span>
+          </div>
+        </div>
+        <div class="card tight">
+          <div class="row">
+            <span style="font-size:13px;font-weight:600;">Personalised ads</span>
+            <span class="tag-off">Off · locked</span>
+          </div>
+        </div>
+        <div class="card tight">
+          <div class="row">
+            <span style="font-size:13px;font-weight:600;">Behavioural tracking</span>
+            <span class="tag-off">Off · locked</span>
+          </div>
+        </div>
+ 
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(5)">Confirm &amp; verify identity</button>
+      </div>
+ 
+      <!-- STEP 5: OTP verification -->
+      <div class="view" data-view="5">
+        <div class="eyebrow-sm">Verify it's you</div>
+        <h2>Enter the code we sent</h2>
+        <p class="sub">Sent to your number ending in <strong>•• 42</strong>, so we can confirm you're Rohan's parent or guardian.</p>
+        <div class="otp-row">
+          <div class="otp-box filled">4</div>
+          <div class="otp-box filled">7</div>
+          <div class="otp-box filled">1</div>
+          <div class="otp-box filled">9</div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(6)">Verify</button>
+      </div>
+ 
+      <!-- STEP 6: Consent confirmed -->
+      <div class="view" data-view="6">
+        <div class="center-text">
+          <div class="check-hero">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13L9.5 17.5L19 7" stroke="#0F172E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="eyebrow-sm" style="justify-content:center;display:block;">All set</div>
+          <h2>Rohan's account is now protected</h2>
+          <p class="sub">Verified parental consent is on file. You can review or change this anytime from your Family settings.</p>
+        </div>
+        <div class="card">
+          <div class="row"><span style="font-size:12.5px;">Consent status</span><span class="tag-on">Verified</span></div>
+          <div class="row"><span style="font-size:12.5px;">Personalised ads</span><span class="tag-off">Off</span></div>
+          <div class="row"><span style="font-size:12.5px;">Tracking</span><span class="tag-off">Off</span></div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="go(7)">Go to Rohan's account</button>
+        <button class="btn btn-ghost" onclick="go(4)">← Back to data review</button>
+      </div>
+ 
+      <!-- STEP 7: Back to protected home feed -->
+      <div class="view" data-view="7">
+        <div class="eyebrow-sm">Rohan's home</div>
+        <h2>You're good to go</h2>
+        <p class="sub">No personalised ads, no tracking — just a home feed built from what you watch.</p>
+        <div class="grid2">
+          <div><div class="thumb"></div><div class="video-title">Volcano experiments for kids</div><div class="video-meta">Science Lab · 2.1M views</div></div>
+          <div><div class="thumb"></div><div class="video-title">Learn chess in 10 minutes</div><div class="video-meta">ChessMaster · 890K views</div></div>
+          <div><div class="thumb"></div><div class="video-title">Building a treehouse</div><div class="video-meta">MakeIt · 1.4M views</div></div>
+          <div><div class="thumb"></div><div class="video-title">World capitals quiz</div><div class="video-meta">GeoFun · 540K views</div></div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" onclick="go(1)">↺ Restart walkthrough</button>
+      </div>
+ 
+    </div>
+  </div>
+</div>
+ 
+<script>
+  const total = 7;
+  function go(n){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));
+    document.querySelector('.view[data-view="'+n+'"]').classList.add('show');
+ 
+    document.querySelectorAll('#steplist li').forEach(li=>{
+      const s = parseInt(li.dataset.step,10);
+      li.classList.remove('done','active');
+      if(s < n) li.classList.add('done');
+      if(s === n) li.classList.add('active');
+    });
+ 
+    const pct = Math.round((n/total)*100);
+    document.getElementById('badge').style.setProperty('--pct', pct);
+    document.getElementById('badge-text').textContent = 'Step '+n+' of '+total;
+  }
+  go(1);
+</script>
+ 
+</body>
+</html>
